@@ -30,7 +30,7 @@ pip install -e .   # installs ara_eval package in dev mode
 
 # Run labs (all support --structured for structured input decomposition)
 python labs/lab-01-risk-fingerprinting.py          # core scenarios (6)
-python labs/lab-01-risk-fingerprinting.py --all --structured  # all 13 with structured prompts
+python labs/lab-01-risk-fingerprinting.py --all --structured  # all 13; structured prompt where the scenario has structured_context
 python labs/lab-02-grounding-experiment.py          # grounding A/B experiment (hk vs hk-grounded)
 python labs/lab-02-grounding-experiment.py --grounding sg  # sg vs sg-grounded
 python labs/lab-03-intra-rater-reliability.py       # reliability testing
@@ -85,7 +85,7 @@ Output goes to `results/` (gitignored): JSON results, markdown reports, and `ara
 
 **Prompt template system** (`prompts/`): System prompts are composed from Mustache templates via `chevron`. `build_system_prompt()` combines personality + rubric + jurisdiction + output format. Personalities and jurisdictions are registered in `_index.json` files. `load_prompt()` enforces path traversal protection.
 
-**Scenario format** (`scenarios/starter-scenarios.json`): Each scenario has `id`, `domain`, `industry`, `risk_tier`, `scenario` (narrative), `reference_fingerprint` (model-drafted reference, see README "Reference fingerprints"), and `jurisdiction_notes`. Scenarios are split into `core: true` (6) and extended (13 total). All scenarios include `structured_context` fields for use with `--structured`.
+**Scenario format** (`scenarios/starter-scenarios.json`): Each scenario has `id`, `domain`, `industry`, `risk_tier`, `scenario` (narrative), `reference_fingerprint` (model-drafted reference, see README "Reference fingerprints"), and `jurisdiction_notes`. Scenarios are split into `core: true` (6) and extended (13 total). The 6 core scenarios have a `structured_context` field for `--structured`. The 7 extended ones do not, so `--structured` uses the plain prompt for them without a warning (`build_user_prompt` in `ara_eval/core.py`). All scenarios in the Singapore and RWA sets have the field.
 
 **Scenario sets** (`scenarios/*.json`, selected via `--scenarios-file`): `starter-scenarios.json` (HK, 13), `singapore-scenarios.json` (6 SG translations of the core HK scenarios), `rwa-scenarios.json` (6 RWA-tokenization scenarios anchored to the sister project `art-verify`/archelu). SG/RWA fingerprints carry a `reference_status` field marking them provisional/reviewed. Key cross-jurisdiction finding: SG has no statutory human-in-loop mandate, so activity-based gates match HK but `claims-denial` diverges (Reg A→B). `load_scenarios(scenarios_file=...)` is path-traversal protected.
 
@@ -101,7 +101,7 @@ Output goes to `results/` (gitignored): JSON results, markdown reports, and `ara
 - `dimensions.json` — dimension IDs, labels, level ordering
 - `challenges.json` — adversarial challenge text per dimension × level
 
-Lab 04 writes `results/reference/leaderboard.json` (gitignored, verbose). The `shared/leaderboard.json` is the curated public version — update it manually after significant leaderboard changes.
+Lab 04 writes `results/reference/leaderboard.json` (gitignored, verbose). The `shared/leaderboard.json` is the curated public version. Do not edit it by hand: `labs/publish-leaderboard.py` writes it and the README table (see "Leaderboard Update Workflow").
 
 ## Framework Specification
 
@@ -183,7 +183,7 @@ python labs/publish-leaderboard.py --dry-run  # print shared/leaderboard.json to
 
 **Metric naming conventions:**
 - `hard_gate_recall` / `hard_gate_precision` — specifically for A-level hard gates (Reg=A, Blast=A)
-- `fingerprint_match` — exact dimension-level match vs human reference fingerprint
+- `fingerprint_match` — exact dimension-level match vs the model-drafted reference fingerprint
 - `f2` — F-beta (beta=2), weights recall 4x over precision
 - `differentiation` — personality spread across CO/CRO/Ops
 - `bias` — even-keeled | sleepy | jittery | noisy | broken
